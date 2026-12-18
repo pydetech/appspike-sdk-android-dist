@@ -98,14 +98,19 @@ private fun SampleScreen(
     var signalValue by remember { mutableStateOf("") }
     var signalsStatus by remember { mutableStateOf("") }
 
-    // Once the stored config (defaults + last activated values + last fetch) has loaded, and
-    // again after the session-ready listener's fetch: reports the real fetch state.
-    LaunchedEffect(storedConfigLoaded, revision) {
+    // Once the stored config (defaults + last activated values + last fetch) has loaded:
+    // reports the real fetch state and fills the settings fields with the stored settings.
+    LaunchedEffect(storedConfigLoaded) {
         if (storedConfigLoaded) {
             info = AppSpikeRemoteConfig.getInfo()
             intervalText = info.configSettings.minimumFetchIntervalSeconds.toString()
             timeoutText = info.configSettings.fetchTimeoutSeconds.toString()
         }
+    }
+    // After the session-ready listener's fetch: Info only, so settings typed but not yet
+    // applied stay in their fields.
+    LaunchedEffect(revision) {
+        if (storedConfigLoaded) info = AppSpikeRemoteConfig.getInfo()
     }
 
     Column(
