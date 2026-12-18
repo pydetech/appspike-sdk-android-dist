@@ -2,10 +2,13 @@ package dev.appspike.sample
 
 import android.app.Application
 import android.util.Log
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import dev.appspike.AppSpike
 import dev.appspike.InitResult
 import dev.appspike.remoteconfig.AppSpikeRemoteConfig
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
 
 /**
  * The sample's in-app defaults. They serve until a fetched template is activated, and as a
@@ -34,6 +37,20 @@ fun applySampleDefaults() {
  */
 object SampleSetup {
     val status = mutableStateOf("Initializing…")
+
+    /** The session line: `No session yet` until the SDK has a session, then `Session ready`. */
+    val session = mutableStateOf(sessionLine())
+
+    /** The result of the fetch the session-ready listener runs. */
+    val sessionFetchStatus = mutableStateOf("")
+
+    /** True once the stored config has loaded: values are read only from then on. */
+    val storedConfigLoaded = mutableStateOf(false)
+
+    /** Bumped when the config may have changed, so the screens read the values again. */
+    val revision = mutableIntStateOf(0)
+
+    fun sessionLine(): String = if (AppSpike.isSessionReady) "Session ready" else "No session yet"
 }
 
 class SampleApplication : Application() {
@@ -43,9 +60,28 @@ class SampleApplication : Application() {
         // Defaults go in before initialize so the first frame already has values.
         applySampleDefaults()
 
+        // Registered before initialize, so the session is never missed. On an offline start
+        // the first initialize answer is an error and the SDK keeps retrying by itself; this
+        // listener is how the app learns a retry succeeded. It runs once, on the main thread,
+        // and fetches what the launch could not: fetchAndActivate() keeps the minimum fetch
+        // interval, as a real app should.
+        AppSpike.addOnSessionReadyListener {
+            SampleSetup.session.value = SampleSetup.sessionLine()
+            scope.launch {
+                SampleSetup.sessionFetchStatus.value = try {
+                    val changed = AppSpikeRemoteConfig.fetchAndActivate()
+                    if (changed) "Fetched from remote" else "Using cached data"
+                } catch (exception: Exception) {
+                    "Failed: ${exception.message}"
+                }
+                SampleSetup.revision.intValue++
+            }
+        }
+
         if (APPSPIKE_API_KEY == API_KEY_PLACEHOLDER) {
             val message = "Not initialized — set your API key in $API_KEY_LOCATION"
             SampleSetup.status.value = message
+            SampleSetup.storedConfigLoaded.value = true
             Log.w("AppSpike", message)
             return
         }
@@ -67,5 +103,15 @@ class SampleApplication : Application() {
                 }
             }
         }
+
+        // Waits for the config stored on the device, never for the server's answer, so an
+        // offline start shows the last activated values (or the defaults) at once.
+        scope.launch {
+            AppSpikeRemoteConfig.ensureInitialized()
+            SampleSetup.storedConfigLoaded.value = true
+            SampleSetup.revision.intValue++
+        }
     }
+
+    private val scope = MainScope()
 }

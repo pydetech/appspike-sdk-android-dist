@@ -81,6 +81,10 @@ private fun SampleScreen(
     var fetchStatus by remember { mutableStateOf("") }
     var info by remember { mutableStateOf(AppSpikeRemoteConfig.getInfo()) }
     val setupStatus by SampleSetup.status
+    val session by SampleSetup.session
+    val sessionFetchStatus by SampleSetup.sessionFetchStatus
+    val storedConfigLoaded by SampleSetup.storedConfigLoaded
+    val revision by SampleSetup.revision
 
     var stringKey by remember { mutableStateOf("") }
     var booleanKey by remember { mutableStateOf("") }
@@ -94,12 +98,14 @@ private fun SampleScreen(
     var signalValue by remember { mutableStateOf("") }
     var signalsStatus by remember { mutableStateOf("") }
 
-    // Waits until the persisted config (defaults + last activated values) is loaded,
-    // then reports the real fetch state instead of the pre-warm-up placeholder.
-    LaunchedEffect(Unit) {
-        info = AppSpikeRemoteConfig.ensureInitialized()
-        intervalText = info.configSettings.minimumFetchIntervalSeconds.toString()
-        timeoutText = info.configSettings.fetchTimeoutSeconds.toString()
+    // Once the stored config (defaults + last activated values + last fetch) has loaded, and
+    // again after the session-ready listener's fetch: reports the real fetch state.
+    LaunchedEffect(storedConfigLoaded, revision) {
+        if (storedConfigLoaded) {
+            info = AppSpikeRemoteConfig.getInfo()
+            intervalText = info.configSettings.minimumFetchIntervalSeconds.toString()
+            timeoutText = info.configSettings.fetchTimeoutSeconds.toString()
+        }
     }
 
     Column(
@@ -120,6 +126,15 @@ private fun SampleScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.primary,
         )
+        // From isSessionReady, then from the session-ready listener.
+        Text(
+            session,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        if (sessionFetchStatus.isNotEmpty()) {
+            Text("Session fetch: $sessionFetchStatus", style = MaterialTheme.typography.bodySmall)
+        }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = {
@@ -403,8 +418,12 @@ private fun AllValuesScreen(
     var prefix by remember { mutableStateOf("") }
     var refresh by remember { mutableIntStateOf(0) }
     var resetStatus by remember { mutableStateOf("") }
+    val storedConfigLoaded by SampleSetup.storedConfigLoaded
+    val revision by SampleSetup.revision
 
-    val allValues = remember(refresh, prefix) {
+    // Read only once the stored config has loaded; read again after the listener's fetch.
+    val allValues = remember(refresh, revision, storedConfigLoaded, prefix) {
+        if (!storedConfigLoaded) return@remember sortedMapOf()
         val all = AppSpikeRemoteConfig.getAll().toSortedMap()
         if (prefix.isEmpty()) {
             all
@@ -446,7 +465,9 @@ private fun AllValuesScreen(
             Text(resetStatus, style = MaterialTheme.typography.bodySmall)
         }
 
-        if (allValues.isEmpty()) {
+        if (!storedConfigLoaded) {
+            Text("Loading the stored config…", style = MaterialTheme.typography.bodyMedium)
+        } else if (allValues.isEmpty()) {
             Text(
                 "No values yet — set defaults or fetch and activate first.",
                 style = MaterialTheme.typography.bodyMedium,
