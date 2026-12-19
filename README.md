@@ -34,7 +34,7 @@ dependencyResolutionManagement {
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation("dev.appspike:remote-config:1.4.5")
+    implementation("dev.appspike:remote-config:1.5.0")
 }
 ```
 
@@ -194,7 +194,7 @@ The two SDKs run side by side in the same app, so nothing forces a single cutove
 implementation("com.google.firebase:firebase-config")
 
 // Add
-implementation("dev.appspike:remote-config:1.4.5")
+implementation("dev.appspike:remote-config:1.5.0")
 ```
 
 **3. Update imports**
@@ -363,7 +363,7 @@ Migrate this Android project from Firebase Remote Config to AppSpike Remote Conf
 
 Rules:
 1. Replace the Firebase Remote Config dependency with:
-   implementation("dev.appspike:remote-config:1.4.5")
+   implementation("dev.appspike:remote-config:1.5.0")
 
 2. Replace all Firebase Remote Config imports:
    - com.google.firebase.remoteconfig.* → dev.appspike.remoteconfig.*
