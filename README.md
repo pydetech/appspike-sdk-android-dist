@@ -130,7 +130,7 @@ lifecycleScope.launch {
 
 **A free, direct replacement for Firebase Remote Config.** Same fetch/activate lifecycle, same typed accessors, and no fetch metering or usage fees. Firebase Remote Config is free up to 100K fetches per day, then bills $0.06 per 10K. AppSpike Remote Config stays free at any scale.
 
-**Your targeting data stays on the device.** Firebase Remote Config sends custom signals to Google's servers with every fetch and evaluates conditions there. AppSpike Remote Config downloads the template once and evaluates every condition locally. User tier, level, or any signal you set is never transmitted anywhere. If your privacy policy or DPA review has ever flagged Remote Config, this is the difference that closes the ticket.
+**Your targeting data stays on the device.** Firebase Remote Config sends custom signals to Google's servers with every fetch and evaluates conditions there. AppSpike Remote Config downloads the template once and evaluates every condition locally. User tier, level, or any signal you set is never transmitted anywhere.
 
 **Works offline.** The last activated config keeps serving with no network, and changed signals or crossed time boundaries take effect on the next fetch cycle even offline.
 
@@ -419,7 +419,7 @@ The SDK sends AppSpike only what it needs to deliver your config:
 
 It reads no advertising ID, vendor ID or hardware ID. Custom signals stay on the device, and the country that country conditions use is worked out from the request's IP address for one answer and never stored by AppSpike.
 
-The SDK does not track your app's users, and it does not ask them for consent. It stores the device ID on the device. You decide whether the law requires consent before the SDK starts, and get it first.
+The SDK does not track your app's users, and it does not ask them for consent. It stores the device ID on the device. You decide whether the law requires consent before the SDK starts; if it does, get it first.
 
 For the data the AppSpike SDKs process, see [Privacy: what the SDKs process](https://appspike.dev/docs/privacy). You are responsible for your app's store declarations.
 
