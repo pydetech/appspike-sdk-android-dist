@@ -271,6 +271,8 @@ lifecycleScope.launch {
 }
 ```
 
+Firebase's update listener fetches new values by itself. AppSpike's does not: it runs when your app activates values it has fetched. Make sure your app calls `AppSpikeRemoteConfig.fetchAndActivate()` when it starts. Take `activate()` calls out of the listener and keep the rest of its code.
+
 **8. Read values.** Replace the receiver, keep the calls.
 
 ```kotlin
