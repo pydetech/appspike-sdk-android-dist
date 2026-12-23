@@ -337,7 +337,7 @@ Covers `com.google.firebase:firebase-config` used from Kotlin, including the KTX
 | `Firebase.remoteConfig.fetch()`, `config.fetch(seconds)` | `AppSpikeRemoteConfig.fetch()` | Suspend instead of Task |
 | `Firebase.remoteConfig.activate()` | `AppSpikeRemoteConfig.activate()` | Suspend instead of Task |
 | `Firebase.remoteConfig.fetchAndActivate()` | `AppSpikeRemoteConfig.fetchAndActivate()` | Suspend instead of Task |
-| `Firebase.remoteConfig.addOnConfigUpdateListener(l)` | `AppSpikeRemoteConfig.addOnConfigUpdateListener(l)` | Same. `ConfigUpdateListener` has the same two methods |
+| `Firebase.remoteConfig.addOnConfigUpdateListener(l)` | `AppSpikeRemoteConfig.addOnConfigUpdateListener(l)` | Same. `ConfigUpdateListener` has the same two methods. It runs when your app activates new values, which arrive at the next fetch |
 | `ConfigUpdateListener.onUpdate(ConfigUpdate)` | same | `configUpdate.updatedKeys` |
 | `ConfigUpdateListener.onError(e)` | `onError(error: RemoteConfigException)` | Same shape |
 | `registration.remove()` | same | Same |
