@@ -405,6 +405,11 @@ Rules:
    - FirebaseRemoteConfigClientException / ServerException → RemoteConfigFetchException
    - General fetch errors → catch (e: RemoteConfigFetchException)
 
+10. Firebase's update listener fetches new values by itself. AppSpike's does not: it
+    runs when the app activates values it has fetched. Make sure the app calls
+    AppSpikeRemoteConfig.fetchAndActivate() when it starts, and add the call where it is
+    missing. Take activate calls out of the listener and keep the rest of its code.
+
 Apply these changes to every file in the project. After migrating, verify the project builds.
 ```
 
