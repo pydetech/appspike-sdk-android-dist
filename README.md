@@ -34,7 +34,7 @@ dependencyResolutionManagement {
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation("dev.appspike:remote-config:1.5.0")
+    implementation("dev.appspike:remote-config:1.5.1")
 }
 ```
 
@@ -130,7 +130,7 @@ lifecycleScope.launch {
 
 **A free, direct replacement for Firebase Remote Config.** Same fetch/activate lifecycle, same typed accessors, and no fetch metering or usage fees. Firebase Remote Config is free up to 100K fetches per day, then bills $0.06 per 10K. AppSpike Remote Config stays free at any scale.
 
-**Your targeting data stays on the device.** Firebase Remote Config sends custom signals to Google's servers with every fetch and evaluates conditions there. AppSpike Remote Config downloads the template once and evaluates every condition locally. User tier, level, or any signal you set is never transmitted anywhere. If your privacy policy or DPA review has ever flagged Remote Config, this is the difference that closes the ticket.
+**Your targeting data stays on the device.** Firebase Remote Config sends custom signals to Google's servers with every fetch and evaluates conditions there. AppSpike Remote Config downloads the template once and evaluates every condition locally. User tier, level, or any signal you set is never transmitted anywhere.
 
 **Works offline.** The last activated config keeps serving with no network, and changed signals or crossed time boundaries take effect on the next fetch cycle even offline.
 
@@ -165,12 +165,12 @@ The API is designed to be a drop-in replacement. Most changes are dependency and
 | Minimum fetch interval | ✅ | ✅ |
 | Exponential backoff on failure | ✅ | ✅ |
 | Price at scale | 100K fetches/day free, then $0.06 per 10K | Free, no fetch metering |
-| Config import | ❌ No import path from other providers | ✅ One-click import from Firebase |
+| Config import | ❌ No import path from other providers | ✅ Import from a Firebase file |
 | Version history & rollback | ✅ | ✅ |
 | Real-time config updates | ✅ Real-time Remote Config | ✅ (push setup required) |
 | A/B testing | ✅ Firebase A/B Testing | ✅ Via percentage conditions |
 | Analytics audience targeting | ✅ Google Analytics audiences | ❌ Use custom signals instead |
-| Device targeting identity | Google Installation ID | AppSpike device ID |
+| Device targeting identity | Google Installation ID | AppSpike ID |
 | Custom signals stay on-device | ❌ (sent for server-side evaluation) | ✅ (never transmitted) |
 
 ### When to migrate
@@ -194,7 +194,7 @@ The two SDKs run side by side in the same app, so nothing forces a single cutove
 implementation("com.google.firebase:firebase-config")
 
 // Add
-implementation("dev.appspike:remote-config:1.5.0")
+implementation("dev.appspike:remote-config:1.5.1")
 ```
 
 **3. Update imports**
@@ -271,6 +271,8 @@ lifecycleScope.launch {
 }
 ```
 
+Firebase's update listener fetches new values by itself. AppSpike's does not: it runs when your app activates values it has fetched. Make sure your app calls `AppSpikeRemoteConfig.fetchAndActivate()` when it starts. Take `activate()` calls out of the listener and keep the rest of its code.
+
 **8. Read values.** Replace the receiver, keep the calls.
 
 ```kotlin
@@ -337,7 +339,7 @@ Covers `com.google.firebase:firebase-config` used from Kotlin, including the KTX
 | `Firebase.remoteConfig.fetch()`, `config.fetch(seconds)` | `AppSpikeRemoteConfig.fetch()` | Suspend instead of Task |
 | `Firebase.remoteConfig.activate()` | `AppSpikeRemoteConfig.activate()` | Suspend instead of Task |
 | `Firebase.remoteConfig.fetchAndActivate()` | `AppSpikeRemoteConfig.fetchAndActivate()` | Suspend instead of Task |
-| `Firebase.remoteConfig.addOnConfigUpdateListener(l)` | `AppSpikeRemoteConfig.addOnConfigUpdateListener(l)` | Same. `ConfigUpdateListener` has the same two methods |
+| `Firebase.remoteConfig.addOnConfigUpdateListener(l)` | `AppSpikeRemoteConfig.addOnConfigUpdateListener(l)` | Same. `ConfigUpdateListener` has the same two methods. It runs when your app activates new values, which arrive at the next fetch |
 | `ConfigUpdateListener.onUpdate(ConfigUpdate)` | same | `configUpdate.updatedKeys` |
 | `ConfigUpdateListener.onError(e)` | `onError(error: RemoteConfigException)` | Same shape |
 | `registration.remove()` | same | Same |
@@ -363,7 +365,7 @@ Migrate this Android project from Firebase Remote Config to AppSpike Remote Conf
 
 Rules:
 1. Replace the Firebase Remote Config dependency with:
-   implementation("dev.appspike:remote-config:1.5.0")
+   implementation("dev.appspike:remote-config:1.5.1")
 
 2. Replace all Firebase Remote Config imports:
    - com.google.firebase.remoteconfig.* → dev.appspike.remoteconfig.*
@@ -405,10 +407,28 @@ Rules:
    - FirebaseRemoteConfigClientException / ServerException → RemoteConfigFetchException
    - General fetch errors → catch (e: RemoteConfigFetchException)
 
+10. Firebase's update listener fetches new values by itself. AppSpike's does not: it
+    runs when the app activates values it has fetched. Make sure the app calls
+    AppSpikeRemoteConfig.fetchAndActivate() when it starts, and add the call where it is
+    missing. Take activate calls out of the listener and keep the rest of its code.
+
 Apply these changes to every file in the project. After migrating, verify the project builds.
 ```
 
 </details>
+
+## Privacy
+
+The SDK sends AppSpike only what it needs to deliver your config:
+
+- The AppSpike ID, which AppSpike generates for this install of your app, and the install's access tokens.
+- At initialize, your app, its version, the OS version, the device model, the locale and the SDK version.
+
+It reads no advertising ID, vendor ID or hardware ID. Custom signals stay on the device, and the country that country conditions use is worked out from the request's IP address for one answer and never stored by AppSpike.
+
+The SDK does not track your app's users, and it does not ask them for consent. It stores the AppSpike ID on the device. You decide whether the law requires consent before the SDK starts. If it does, get it first.
+
+You are responsible for your app's store declarations.
 
 ## Requirements
 
