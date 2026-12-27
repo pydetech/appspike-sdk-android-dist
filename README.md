@@ -417,6 +417,53 @@ Apply these changes to every file in the project. After migrating, verify the pr
 
 </details>
 
+## Install Attribution
+
+See where your app's installs come from, by network and campaign, and the ad revenue each brings, on the Installs page of the [console](https://console.appspike.dev). Install attribution is a module of its own and works with or without Remote Config. The [install attribution guide](https://appspike.dev/docs/install-attribution) has the details.
+
+**1. Add the dependency.**
+
+```kotlin
+// app/build.gradle.kts
+dependencies {
+    implementation("dev.appspike:install-attribution:1.7.0")
+}
+```
+
+**2. Add the module at initialize,** beside your other modules.
+
+```kotlin
+import dev.appspike.installattribution.AppSpikeInstallAttribution
+
+AppSpike.initialize(
+    context = applicationContext,
+    apiKey = "your-api-key",
+    modules = listOf(AppSpikeRemoteConfig, AppSpikeInstallAttribution.create()),
+) { result -> }
+```
+
+Add it from your app's first launch: an install that gets the module at a later launch is not counted as new. If your app also uses AppSpike Dynamic Links, add both modules in the same call.
+
+**3. Wait for consent, if your app asks for it.** Tell the module to wait, then pass on each user's answer. Until a yes, it reads and sends nothing, and the install is not counted.
+
+```kotlin
+AppSpikeInstallAttribution.create(waitForConsent = true)
+
+// Later: true for a yes, false for a no.
+AppSpikeInstallAttribution.getInstance().setConsent(granted)
+```
+
+**4. Pass on your attribution provider's answer, if you use one.** AppsFlyer, Adjust, Branch, Singular, Tenjin, Kochava and Airbridge are supported. This is the call for AppsFlyer, in your `AppsFlyerConversionListener`. The guide has the line for [each provider](https://appspike.dev/docs/install-attribution/#providers).
+
+```kotlin
+import dev.appspike.installattribution.AttributionProvider
+
+override fun onConversionDataSuccess(data: Map<String, Any>?) {
+    AppSpikeInstallAttribution.getInstance()
+        .setProviderAttribution(AttributionProvider.APPSFLYER, data)
+}
+```
+
 ## Privacy
 
 The SDK sends AppSpike only what it needs to deliver your config:
@@ -427,6 +474,13 @@ The SDK sends AppSpike only what it needs to deliver your config:
 It reads no advertising ID, vendor ID or hardware ID. Custom signals stay on the device, and the country that country conditions use is worked out from the request's IP address for one answer and never stored by AppSpike.
 
 The SDK does not track your app's users, and it does not ask them for consent. It stores the AppSpike ID on the device. You decide whether the law requires consent before the SDK starts. If it does, get it first.
+
+An app that adds the [install attribution](#install-attribution) module also sends:
+
+- For each new install, that it is new and where it came from: the ad network, the campaign and other attribution details.
+- Your attribution provider's answer, when your app passes it on. Only the attribution details AppSpike knows leave the device.
+
+The module can wait for consent: with `waitForConsent` on, it reads and sends nothing until your app passes a yes to `setConsent`.
 
 For the data the AppSpike SDKs process, see [Privacy: what the SDKs process](https://appspike.dev/docs/privacy). You are responsible for your app's store declarations.
 
@@ -441,6 +495,7 @@ For the data the AppSpike SDKs process, see [Privacy: what the SDKs process](htt
 |--------|-------------|-------------|
 | SDK Core | `dev.appspike:sdk-core` | Session management, authentication, device context |
 | Remote Config | `dev.appspike:remote-config` | Remote config with local evaluation of all condition types |
+| Install Attribution | `dev.appspike:install-attribution` | Where installs come from |
 
 ## Sample App
 
